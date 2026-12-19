@@ -1,0 +1,70 @@
+// HUD ramping: counter PAKET, forecast, instrumen ALT/SPD/HDG, peta stempel.
+import { ISLANDS, ROUTES } from './missions.js';
+import { forecastText } from './forecast.js';
+
+const $ = (id) => document.getElementById(id);
+
+export function updateHud(state) {
+  const { plane, route, routeIndex, doneCount, ringLeft, dist } = state;
+  $('paket-counter').textContent = `PAKET ${doneCount}/24`;
+  $('route-label').textContent = `RUTE ${routeIndex + 1}/24 · ${ISLANDS[route.island].name}`;
+  const fc = forecastText(route, plane.fuel, ringLeft);
+  $('forecast-title').textContent = fc.title;
+  $('forecast-kind').textContent = fc.kind;
+  $('forecast-lines').innerHTML = fc.lines.map((l) => `<div>${l}</div>`).join('');
+  $('forecast').classList.toggle('danger', fc.danger);
+  $('alt').textContent = `${Math.round(plane.alt * 4200)} ft`;
+  $('spd').textContent = `${Math.round(plane.speed)} kt`;
+  $('hdg').textContent = `${String(Math.round(plane.heading)).padStart(3, '0')}°`;
+  $('dist').textContent = `${Math.max(0, Math.round(dist))} m`;
+  $('fuel-fill').style.width = `${plane.fuel}%`;
+  $('fuel-fill').style.background = plane.fuel < 22 ? '#ff5a4e' : '#ffd76e';
+  $('fuel-num').textContent = `${Math.round(plane.fuel)}%`;
+  $('damage-fill').style.width = `${plane.damage}%`;
+  $('throttle-fill').style.width = `${plane.throttle * 100}%`;
+}
+
+export function showBanner(text, sub = '', ms = 2600) {
+  const el = $('banner');
+  el.innerHTML = `<div class="banner-main">${text}</div>` +
+    (sub ? `<div class="banner-sub">${sub}</div>` : '');
+  el.classList.add('show');
+  clearTimeout(showBanner.timer);
+  showBanner.timer = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+// Peta rute kepulauan: 9 pulau berstempel + 24 rute bisa dipilih.
+export function renderMap(save, current, onPick) {
+  const pct = Math.round((save.done.length / ROUTES.length) * 100);
+  $('map-title').textContent =
+    `PETA RUTE NUSANTARA · ${save.done.length}/24 selesai · ${pct}% · TERSAVE ✓`;
+  const islandsEl = $('map-islands');
+  islandsEl.innerHTML = '';
+  ISLANDS.forEach((isl, i) => {
+    const routesHere = ROUTES.map((r, ri) => [r, ri]).filter(([r]) => r.island === i);
+    const doneHere = routesHere.filter(([, ri]) => save.done.includes(ri)).length;
+    const node = document.createElement('div');
+    node.className = 'island-node';
+    node.style.left = `${isl.x * 100}%`;
+    node.style.top = `${isl.y * 100}%`;
+    node.innerHTML =
+      `<div class="island-dot" style="background:${isl.hue}"></div>` +
+      `<div class="island-name">${isl.name.replace('Pulau ', '')}</div>` +
+      (doneHere === routesHere.length
+        ? '<div class="stamp">SELESAI ✓</div>'
+        : `<div class="island-prog">${doneHere}/${routesHere.length}</div>`);
+    islandsEl.appendChild(node);
+  });
+  const grid = $('route-grid');
+  grid.innerHTML = '';
+  ROUTES.forEach((route, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'route-btn' +
+      (save.done.includes(i) ? ' done' : '') +
+      (i === current ? ' current' : '');
+    btn.textContent = `${i + 1}`;
+    btn.title = `${ISLANDS[route.island].name} — ${route.cargo}`;
+    btn.addEventListener('click', () => onPick(i));
+    grid.appendChild(btn);
+  });
+}
