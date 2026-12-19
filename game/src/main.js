@@ -2,9 +2,10 @@
 // Signature ANTAR PAKET: counter PAKET x/24, ring target, forecast eksak.
 import { ROUTES, ISLANDS } from './missions.js';
 import { windPush, ringRadius, weatherFor } from './forecast.js';
-import { drawForegroundClouds, drawSpeedLines, drawRain, drawFog } from './effects.js';
-import { loadSave, markDone } from './save.js';
-import { initAudio, engineSound, chime, thud, click } from './audio.js';
+import { drawForegroundClouds, drawSpeedLines, drawRain, drawFog, drawLiving, drawFotoFrame } from './effects.js';
+import { loadSave, markDone, storeSave } from './save.js';
+import { hasUpgrade, earnCoins, buyUpgrade } from './meta.js';
+import { initAudio, engineSound, chime, thud, click, shutter, coin } from './audio.js';
 import { drawSky, drawSea, drawArchipelago, drawRing, drawRouteLine, drawRunway } from './world.js';
 import { newPlane, stepPlane, drawPlane } from './plane.js';
 import { updateHud, showBanner, renderMap } from './hud.js';
@@ -23,13 +24,16 @@ let routeIndex = Math.min(save.done.length, ROUTES.length - 1);
 let dist = 0, ringLeft = 0, ringX = 0, ringAlt = 0.52;
 let scroll = 0, shake = 0, flash = 0, paused = false, finished = false;
 let particles = [];
-let streak = 0, pilotScore = 0; // ANTAR BERUNTUN + skor pilot
+let streak = 0, pilotScore = save.score | 0; // ANTAR BERUNTUN + skor pilot
+let fotoBonus = 0, fotoCaptured = false, whiteFlash = 0; // verb FOTO KAWAH
 
 function startRoute(index, keepFuel = true) {
   routeIndex = index;
   const route = ROUTES[index];
   dist = route.dist;
-  ringLeft = route.ringSec;
+  ringLeft = route.ringSec + (hasUpgrade(save, 'radio') ? 10 : 0);
+  fotoBonus = 0;
+  fotoCaptured = false;
   ringX = (Math.sin(index * 2.7) * 0.45);
   ringAlt = route.kind === 'foto' ? 0.78 : route.kind === 'landas' ? 0.10 : 0.52;
   plane.x = 0;
@@ -42,6 +46,10 @@ function startRoute(index, keepFuel = true) {
 function completeRoute(message, sub, bonus = 0) {
   streak += 1;
   pilotScore += 100 + bonus + (streak - 1) * 25;
+  const earned = earnCoins(bonus, streak);
+  save.coins = (save.coins | 0) + earned;
+  save.score = pilotScore;
+  coin();
   const pct = markDone(save, routeIndex, ROUTES.length);
   chime();
   burst();
@@ -51,7 +59,7 @@ function completeRoute(message, sub, bonus = 0) {
     finished = true;
     return;
   }
-  showBanner(message, `${sub} · BERUNTUN ×${streak} · skor ${pilotScore} · progres ${pct}% ✓`);
+  showBanner(message, `${sub} · BERUNTUN ×${streak} · +🪙${earned} · skor ${pilotScore} · progres ${pct}% ✓`);
   const next = ROUTES.findIndex((_, i) => !save.done.includes(i));
   setTimeout(() => startRoute(next >= 0 ? next : (routeIndex + 1) % ROUTES.length), 1400);
 }
@@ -98,10 +106,29 @@ function judgeArrival() {
     const label = acc > 0.72 ? 'TEPAT TENGAH! 🎯' : acc < 0.22 ? 'NYARIS! 😅' : null;
     completeRoute(label || (route.kind === 'foto' ? 'FOTO KAWAH DAPAT! 📸' : 'PAKET TERANTAR! 📦'),
       `${route.cargo} sampai di ${ISLANDS[route.island].name}`,
-      acc > 0.72 ? 50 : acc < 0.22 ? 10 : 0);
+      (acc > 0.72 ? 50 : acc < 0.22 ? 10 : 0) + (route.kind === 'foto' ? fotoBonus : 0));
   } else {
     failRoute('RING TERLEWAT!', 'ikuti garis titik emas dan lawan dorongan angin');
   }
+}
+
+// Verb FOTO KAWAH: jepret saat frame bidik siap, kualitas dari kesejajaran.
+function captureFoto() {
+  const route = ROUTES[routeIndex];
+  if (route.kind !== 'foto' || fotoCaptured || paused || finished) return;
+  const approach = 1 - Math.min(1, dist / route.dist);
+  if (approach < 0.45) {
+    showBanner('📸 TERLALU JAUH', 'dekati ring kawah sampai titik fokus menyala, lalu jepret', 1500);
+    return;
+  }
+  const dx = Math.abs(plane.x - ringX), dy = Math.abs(plane.alt - ringAlt);
+  const quality = Math.max(0.15, 1 - Math.max(dx, dy) / 0.55);
+  fotoBonus = Math.round(quality * 70);
+  fotoCaptured = true;
+  whiteFlash = 0.85;
+  shutter();
+  showBanner('📸 FOTO TERTANGKAP!',
+    `kualitas ${Math.round(quality * 100)}% · bonus +${fotoBonus} · sekarang lewati ring-nya`, 1900);
 }
 
 function step(dt, t) {
@@ -109,7 +136,13 @@ function step(dt, t) {
   const route = ROUTES[routeIndex];
   const wx = weatherFor(route, routeIndex);
   const gust = wx.gust * (1 + Math.sin(t * 2.7) * (wx.id === 'badai' ? 0.45 : 0.12));
-  stepPlane(plane, input, windPush(route) * gust, dt);
+  stepPlane(plane, input, windPush(route) * gust, dt, {
+    turn: hasUpgrade(save, 'wing') ? 1.3 : 1,
+    stall: hasUpgrade(save, 'wing') ? 68 : 78,
+    fuelBurn: hasUpgrade(save, 'tank') ? 0.65 : 1,
+  });
+  const gearTarget = route.kind === 'landas' || plane.alt < 0.24 ? 1 : 0;
+  plane.gear += (gearTarget - (plane.gear || 0)) * Math.min(1, dt * 2.2);
   plane.speed *= Math.pow(wx.drag, dt * 2);
   plane.fuel = Math.max(0, plane.fuel - dt * 0.22 * (wx.fuelBurn - 1));
   if (wx.id === 'hujan' || wx.id === 'badai') shake = Math.max(shake, wx.id === 'badai' ? 2.6 : 1.2);
@@ -118,7 +151,7 @@ function step(dt, t) {
   ringLeft -= dt;
   if (ringLeft <= 0 && dist > 0) {
     failRoute('RING MENUTUP! ⏰', 'forecast bilang ring tutup — terbang lebih cepat');
-    ringLeft = route.ringSec;
+    ringLeft = route.ringSec + (hasUpgrade(save, 'radio') ? 10 : 0);
     dist = route.dist;
     return;
   }
@@ -136,11 +169,12 @@ function step(dt, t) {
     dist = 0;
     judgeArrival();
     dist = route.dist; // cegah judge berulang selama banner
-    ringLeft = route.ringSec;
+    ringLeft = route.ringSec + (hasUpgrade(save, 'radio') ? 10 : 0);
   }
   engineSound(plane.throttle, plane.speed / 190);
   shake = Math.max(0, shake - dt * 30);
   flash = Math.max(0, flash - dt * 1.6);
+  whiteFlash = Math.max(0, whiteFlash - dt * 2.4);
   particles = particles.filter((pt) => (pt.life -= dt * 0.9) > 0);
   for (const pt of particles) {
     pt.x += pt.vx * dt;
@@ -183,7 +217,11 @@ function render(t) {
 
   const planeX = w / 2 + plane.x * w * 0.30;
   const planeY = h * (0.82 - plane.alt * 0.32);
+  drawLiving(ctx, w, h, t, scroll, planeX, planeY, wx);
   drawPlane(ctx, planeX, planeY, h * 0.235, plane, t);
+  if (route.kind === 'foto') {
+    drawFotoFrame(ctx, w, h, t, approach >= 0.45, fotoCaptured);
+  }
   drawForegroundClouds(ctx, w, h, t, plane.speed, scroll);
   drawSpeedLines(ctx, w, h, t, plane.speed);
   drawRain(ctx, w, h, t, wx, route.wind);
@@ -198,8 +236,12 @@ function render(t) {
     ctx.fillStyle = `rgba(255,80,60,${flash * 0.45})`;
     ctx.fillRect(0, 0, w, h);
   }
+  if (whiteFlash > 0) {
+    ctx.fillStyle = `rgba(255,255,255,${whiteFlash * 0.75})`;
+    ctx.fillRect(0, 0, w, h);
+  }
   ctx.restore();
-  updateHud({ plane, route, routeIndex, doneCount: save.done.length, ringLeft, dist, weather: wx, streak, pilotScore });
+  updateHud({ plane, route, routeIndex, doneCount: save.done.length, ringLeft, dist, weather: wx, streak, pilotScore, save });
 }
 
 function resize() {
@@ -211,14 +253,19 @@ resize();
 
 // Mode screenshot deterministik untuk cover + galeri juri.
 if (shot) {
-  save.done = shot === 'map' ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : [0, 1, 2, 3, 4, 5, 6];
-  startRoute(shot === 'land' ? 4 : shot === 'foto' ? 2 : shot === 'win' ? 7 : 17);
+  save.done = shot === 'map' || shot === 'shop'
+    ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : [0, 1, 2, 3, 4, 5, 7];
+  save.coins = 240;
+  save.upgrades = ['tank'];
+  save.score = 400;
+  startRoute(shot === 'land' ? 4 : shot === 'foto' ? 2 : shot === 'win' ? 7 : 6);
   plane.x = 0.08;
   plane.alt = shot === 'land' ? 0.20 : 0.56;
   plane.speed = shot === 'land' ? 88 : 142;
   plane.throttle = shot === 'land' ? 0.34 : 0.74;
   plane.fuel = 74;
   plane.bank = 0.18;
+  plane.gear = shot === 'land' ? 1 : 0;
   ringX = -0.16;
   if (shot !== 'win') { streak = 3; pilotScore = 400; }
   dist = ROUTES[routeIndex].dist * 0.42;
@@ -229,7 +276,7 @@ if (shot) {
     burst();
     showBanner('PAKET TERANTAR! 📦', 'kerang mutiara sampai di Pulau Karang · BERUNTUN ×4 · skor 575 · progres 33% ✓', 60000);
   }
-  if (shot === 'map') openMap();
+  if (shot === 'map' || shot === 'shop') openMap();
 } else {
   startRoute(routeIndex, false);
   showBanner('ANTAR 24 PAKET! ✈️', 'lewati ring emas · baca forecast · jaga bahan bakar', 3400);
@@ -242,6 +289,14 @@ function openMap() {
     closeMap();
     startRoute(i);
     showBanner(`RUTE ${i + 1}`, `${ISLANDS[ROUTES[i].island].name} — ${ROUTES[i].cargo}`, 1800);
+  }, (id) => {
+    const up = buyUpgrade(save, id);
+    if (up) {
+      storeSave(save);
+      coin();
+      openMap(); // gambar ulang bengkel + koin
+      showBanner(`${up.icon} ${up.name.toUpperCase()} TERPASANG!`, up.desc, 2200);
+    }
   });
   document.getElementById('map-overlay').classList.add('open');
 }
@@ -261,6 +316,7 @@ addEventListener('keydown', (e) => {
   if (KEYMAP[e.code]) { input[KEYMAP[e.code]] = true; e.preventDefault(); }
   if (e.code === 'KeyM') paused ? closeMap() : openMap();
   if (e.code === 'KeyR') startRoute(routeIndex);
+  if (e.code === 'KeyF') captureFoto();
   if (e.code === 'Space') { input.throttleUp = true; e.preventDefault(); }
 });
 addEventListener('keyup', (e) => {
@@ -271,7 +327,7 @@ canvas.addEventListener('pointermove', (e) => {
   input.mouseX = Math.max(-1, Math.min(1, (e.clientX / innerWidth - 0.5) * 1.7));
   input.mouseY = Math.max(-1, Math.min(1, (0.5 - e.clientY / innerHeight) * 1.4));
 });
-canvas.addEventListener('pointerdown', () => initAudio());
+canvas.addEventListener('pointerdown', () => { initAudio(); captureFoto(); });
 canvas.addEventListener('pointerleave', () => { input.mouseX = 0; input.mouseY = 0; });
 
 let last = performance.now();

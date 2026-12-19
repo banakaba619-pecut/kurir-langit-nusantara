@@ -16,6 +16,7 @@
   #route-label { font-size:14px; font-weight:700; color:#ffe9bd; }
   #save-line { font-size:12px; color:#9fe8a8; font-weight:700; }
   #streak-line { font-size:13.5px; color:#ffb3a0; font-weight:850; }
+  #meta-line { font-size:13.5px; color:#ffe9bd; font-weight:850; margin-top:2px; }
   #forecast { top:14px; right:14px; width:262px; }
   #forecast.danger { border-color:#ff5a4e; }
   #forecast-title { font-size:17px; font-weight:900; color:#ffd76e; }
@@ -55,6 +56,18 @@
     border:2.5px solid #fff7e8; box-shadow:0 4px 14px rgba(0,0,0,.45); }
   .island-name { font-size:14px; font-weight:850; margin-top:3px; }
   .island-prog { font-size:12px; font-weight:700; color:#ffe9bd; }
+  .stamp.gold { color:#ffd76e; border-color:#ffd76e; background:rgba(255,180,40,.18);
+    box-shadow:0 0 12px rgba(255,200,80,.55); }
+  #shop { display:flex; gap:10px; margin-top:16px; align-items:stretch; flex-wrap:wrap;
+    justify-content:center; max-width:92vw; }
+  #shop-title { width:100%; text-align:center; font-size:16px; font-weight:950;
+    color:#ffd76e; letter-spacing:.08em; }
+  .shop-btn { font:inherit; font-size:13.5px; font-weight:700; line-height:1.45;
+    background:rgba(255,255,255,.12); color:#fff7e8; border:1.5px solid rgba(255,215,110,.7);
+    border-radius:12px; padding:9px 14px; cursor:pointer; max-width:270px; }
+  .shop-btn:hover:not(:disabled) { background:rgba(255,190,90,.28); }
+  .shop-btn:disabled { opacity:.55; cursor:default; }
+  .shop-btn.owned { background:rgba(46,125,79,.55); border-color:#7dff8a; opacity:1; }
   .stamp { display:inline-block; font-size:11px; font-weight:950; color:#7dff8a;
     border:2px solid #7dff8a; border-radius:6px; padding:1px 6px; transform:rotate(-7deg); }
   #route-grid { display:grid; grid-template-columns:repeat(12,52px); gap:8px; margin-top:18px; }
@@ -77,6 +90,7 @@
   <div id="paket-counter">PAKET 0/24</div>
   <div id="route-label">RUTE 1/24</div>
   <div id="streak-line">antar beruntun untuk bonus skor</div>
+  <div id="meta-line">Lv1 Kadet Kurir · 🪙 0 koin · 📸 FOTO 0/6</div>
   <div id="save-line">progres tersimpan otomatis ✓</div>
 </div>
 
@@ -90,7 +104,7 @@
 
 <div class="panel" id="help">
   <b>A/D</b> atau <b>←/→</b> belok · <b>W/S</b> gas · <b>↑/↓</b> naik-turun<br>
-  <b>mouse</b> arahkan pesawat · <b>M</b> peta rute · <b>R</b> ulangi rute
+  <b>mouse</b> arahkan · <b>F</b>/klik jepret foto kawah · <b>M</b> peta+bengkel · <b>R</b> ulangi
 </div>
 
 <div class="panel" id="instruments">
@@ -112,6 +126,7 @@
   <div id="map-title">PETA RUTE NUSANTARA</div>
   <div id="map-islands"></div>
   <div id="route-grid"></div>
+  <div id="shop"></div>
   <button id="map-close">TERBANG LAGI</button>
 </div>
 

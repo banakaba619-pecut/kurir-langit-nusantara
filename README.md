@@ -34,8 +34,18 @@ habis, dan margin bahan bakar yang benar-benar menentukan sampai atau tidak.
   bahan bakar ekstra, kilat) — semua tertulis di forecast sebelum commit.
 - **ANTAR BERUNTUN ×N + skor pilot**: tepat tengah ring bonus, nyaris
   tetap dihargai, gagal mereset streak.
+- **Verb FOTO KAWAH**: frame bidik kamera + label shutter di layar;
+  tekan **F**/klik saat titik fokus menyala untuk bonus kualitas foto
+  (counter `FOTO x/6`), lalu tetap lewati ring-nya.
+- **Meta-progres terlihat**: level/gelar pilot (Kadet → Legenda Langit),
+  koin kurir dari setiap antar, dan **bengkel upgrade** di peta rute —
+  Tangki Besar (bakar −35%), Sayap Lentur (belok +30%, stall 68 kt),
+  Radio Cuaca (ring +10 dtk); harga + efek terbaca sebelum beli,
+  stempel pulau selesai jadi **★ EMAS**.
 - Dunia hidup: awan foreground diskala kecepatan, jejak uap sayap,
-  perahu nelayan, aliran lava, palem, horizon miring mengikuti bank.
+  perahu nelayan + feri berlampu, camar mengikuti pesawat, pelangi
+  setelah hujan, asap dapur desa, aliran lava, palem, roda pendarat
+  turun terlihat saat misi mendarat, horizon miring mengikuti bank.
 - Audio sintesis WebAudio: mesin baling-baling, angin, chime paket, dentum.
 
 ## Struktur file (satu tugas per file)
@@ -48,6 +58,7 @@ habis, dan margin bahan bakar yang benar-benar menentukan sampai atau tidak.
 - `game/src/missions.js` — data 9 pulau / 24 rute / 3 jenis misi.
 - `game/src/forecast.js` — angin, ring menutup, margin bahan bakar.
 - `game/src/hud.js` — counter, forecast, instrumen, peta stempel.
+- `game/src/meta.js` — level pilot, koin, bengkel upgrade.
 - `game/src/save.js` — progres tersimpan localStorage.
 - `game/src/audio.js` — audio sintesis tanpa aset.
 

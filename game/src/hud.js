@@ -1,13 +1,20 @@
 // HUD ramping: counter PAKET, forecast, instrumen ALT/SPD/HDG, peta stempel.
 import { ISLANDS, ROUTES } from './missions.js';
 import { forecastText } from './forecast.js';
+import { UPGRADES, pilotRank, fotoDone, hasUpgrade } from './meta.js';
 
 const $ = (id) => document.getElementById(id);
 
 export function updateHud(state) {
-  const { plane, route, routeIndex, doneCount, ringLeft, dist, weather, streak, pilotScore } = state;
+  const { plane, route, routeIndex, doneCount, ringLeft, dist, weather, streak, pilotScore, save } = state;
   $('paket-counter').textContent = `PAKET ${doneCount}/24`;
   $('route-label').textContent = `RUTE ${routeIndex + 1}/24 · ${ISLANDS[route.island].name}`;
+  const rank = pilotRank(doneCount);
+  const foto = fotoDone(save);
+  const owned = UPGRADES.filter((u) => hasUpgrade(save, u.id)).map((u) => u.icon).join(' ');
+  $('meta-line').textContent =
+    `Lv${rank.level} ${rank.title} · 🪙 ${save.coins | 0} koin · 📸 FOTO ${foto.done}/${foto.total}` +
+    (owned ? ` · ${owned}` : '');
   $('streak-line').textContent = streak > 0
     ? `🔥 ANTAR BERUNTUN ×${streak} · skor pilot ${pilotScore}`
     : 'antar beruntun untuk bonus skor';
@@ -37,10 +44,12 @@ export function showBanner(text, sub = '', ms = 2600) {
 }
 
 // Peta rute kepulauan: 9 pulau berstempel + 24 rute bisa dipilih.
-export function renderMap(save, current, onPick) {
+export function renderMap(save, current, onPick, onBuy) {
   const pct = Math.round((save.done.length / ROUTES.length) * 100);
+  const rank = pilotRank(save.done.length);
   $('map-title').textContent =
-    `PETA RUTE NUSANTARA · ${save.done.length}/24 selesai · ${pct}% · TERSAVE ✓`;
+    `PETA RUTE NUSANTARA · ${save.done.length}/24 · ${pct}% · TERSAVE ✓ · ` +
+    `Lv${rank.level} ${rank.title} · 🪙 ${save.coins | 0} koin`;
   const islandsEl = $('map-islands');
   islandsEl.innerHTML = '';
   ISLANDS.forEach((isl, i) => {
@@ -54,7 +63,7 @@ export function renderMap(save, current, onPick) {
       `<div class="island-dot" style="background:${isl.hue}"></div>` +
       `<div class="island-name">${isl.name.replace('Pulau ', '')}</div>` +
       (doneHere === routesHere.length
-        ? '<div class="stamp">SELESAI ✓</div>'
+        ? '<div class="stamp gold">★ EMAS ✓</div>'
         : `<div class="island-prog">${doneHere}/${routesHere.length}</div>`);
     islandsEl.appendChild(node);
   });
@@ -69,5 +78,19 @@ export function renderMap(save, current, onPick) {
     btn.title = `${ISLANDS[route.island].name} — ${route.cargo}`;
     btn.addEventListener('click', () => onPick(i));
     grid.appendChild(btn);
+  });
+  // Bengkel upgrade: harga + efek terbaca, beli pakai koin kurir.
+  const shop = $('shop');
+  shop.innerHTML = '<div id="shop-title">🔧 BENGKEL UPGRADE — koin dari antar paket</div>';
+  UPGRADES.forEach((up) => {
+    const ownedUp = hasUpgrade(save, up.id);
+    const btn = document.createElement('button');
+    btn.className = 'shop-btn' + (ownedUp ? ' owned' : '');
+    btn.disabled = ownedUp || (save.coins | 0) < up.price;
+    btn.innerHTML = `${up.icon} <b>${up.name}</b> — ${up.desc}<br>` +
+      (ownedUp ? 'TERPASANG ✓' : `🪙 ${up.price} koin` +
+        ((save.coins | 0) < up.price ? ` (kurang ${up.price - (save.coins | 0)})` : ' · BELI'));
+    btn.addEventListener('click', () => onBuy && onBuy(up.id));
+    shop.appendChild(btn);
   });
 }

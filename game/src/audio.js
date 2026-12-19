@@ -68,6 +68,16 @@ export function thud() {
   tone(48, 0.7, 'sine', 0.28, 0.03);
 }
 
+export function shutter() {
+  tone(1900, 0.05, 'square', 0.10);
+  tone(1200, 0.09, 'square', 0.08, 0.055);
+}
+
+export function coin() {
+  tone(1320, 0.10, 'sine', 0.09);
+  tone(1760, 0.16, 'sine', 0.09, 0.07);
+}
+
 export function click() {
   tone(660, 0.07, 'square', 0.05);
 }

@@ -12,10 +12,11 @@ export function newPlane() {
     fuel: 86,
     damage: 0,
     prop: 0,
+    gear: 0, // 0 masuk, 1 roda pendarat turun penuh
   };
 }
 
-export function stepPlane(p, input, wind, dt) {
+export function stepPlane(p, input, wind, dt, mods = {}) {
   const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0) + input.mouseX;
   const climb = (input.up ? 1 : 0) - (input.down ? 1 : 0) + input.mouseY;
   if (input.throttleUp) p.throttle = Math.min(1, p.throttle + dt * 0.55);
@@ -25,12 +26,12 @@ export function stepPlane(p, input, wind, dt) {
   p.speed += (targetSpeed - p.speed) * Math.min(1, dt * 0.9);
   p.bank += (steer * 0.62 - p.bank) * Math.min(1, dt * 5);
   p.pitch += (climb * 0.34 - p.pitch) * Math.min(1, dt * 4);
-  p.x += (steer * 0.42 + wind) * dt * (0.6 + p.speed / 160);
+  p.x += (steer * 0.42 * (mods.turn || 1) + wind) * dt * (0.6 + p.speed / 160);
   p.x = Math.max(-1.25, Math.min(1.25, p.x));
-  p.alt += climb * dt * 0.30 - Math.max(0, 78 - p.speed) * dt * 0.0016;
+  p.alt += climb * dt * 0.30 - Math.max(0, (mods.stall || 78) - p.speed) * dt * 0.0016;
   p.alt = Math.max(0.02, Math.min(0.96, p.alt));
   p.heading = (p.heading + steer * dt * 26 + 360) % 360;
-  p.fuel = Math.max(0, p.fuel - dt * (0.16 + p.throttle * 0.42));
+  p.fuel = Math.max(0, p.fuel - dt * (0.16 + p.throttle * 0.42) * (mods.fuelBurn || 1));
   p.prop += dt * (14 + p.throttle * 46);
   return { steer, climb };
 }
@@ -196,11 +197,23 @@ export function drawPlane(ctx, cx, cy, size, p, t) {
   ctx.fillStyle = '#ffd76e';
   ctx.beginPath(); ctx.arc(0, s * 0.60, s * 0.045, 0, Math.PI * 2); ctx.fill();
 
-  // Roda pendarat
-  ctx.fillStyle = '#2c2347';
+  // Roda pendarat: turun terlihat saat misi mendarat / terbang rendah
+  const gear = Math.max(0, Math.min(1, p.gear || 0));
   for (const side of [-1, 1]) {
+    const gy = s * (0.15 + gear * 0.27);
+    ctx.strokeStyle = '#d8d2e8';
+    ctx.lineWidth = s * 0.035;
     ctx.beginPath();
-    ctx.ellipse(side * s * 0.34, s * 0.30, s * 0.07, s * 0.11, 0, 0, Math.PI * 2);
+    ctx.moveTo(side * s * 0.26, s * 0.14);
+    ctx.lineTo(side * s * 0.36, gy);
+    ctx.stroke();
+    ctx.fillStyle = '#2c2347';
+    ctx.beginPath();
+    ctx.ellipse(side * s * 0.36, gy + s * 0.05, s * (0.04 + gear * 0.025), s * (0.06 + gear * 0.04), 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffd76e';
+    ctx.beginPath();
+    ctx.arc(side * s * 0.36, gy + s * 0.05, s * 0.028, 0, Math.PI * 2);
     ctx.fill();
   }
 
