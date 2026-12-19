@@ -1,7 +1,8 @@
 // Boot + loop Kurir Langit Nusantara: antar 24 paket ke 9 pulau vulkanik.
 // Signature ANTAR PAKET: counter PAKET x/24, ring target, forecast eksak.
 import { ROUTES, ISLANDS } from './missions.js';
-import { windPush, ringRadius } from './forecast.js';
+import { windPush, ringRadius, weatherFor } from './forecast.js';
+import { drawForegroundClouds, drawSpeedLines, drawRain, drawFog } from './effects.js';
 import { loadSave, markDone } from './save.js';
 import { initAudio, engineSound, chime, thud, click } from './audio.js';
 import { drawSky, drawSea, drawArchipelago, drawRing, drawRouteLine, drawRunway } from './world.js';
@@ -22,6 +23,7 @@ let routeIndex = Math.min(save.done.length, ROUTES.length - 1);
 let dist = 0, ringLeft = 0, ringX = 0, ringAlt = 0.52;
 let scroll = 0, shake = 0, flash = 0, paused = false, finished = false;
 let particles = [];
+let streak = 0, pilotScore = 0; // ANTAR BERUNTUN + skor pilot
 
 function startRoute(index, keepFuel = true) {
   routeIndex = index;
@@ -37,7 +39,9 @@ function startRoute(index, keepFuel = true) {
   finished = false;
 }
 
-function completeRoute(message, sub) {
+function completeRoute(message, sub, bonus = 0) {
+  streak += 1;
+  pilotScore += 100 + bonus + (streak - 1) * 25;
   const pct = markDone(save, routeIndex, ROUTES.length);
   chime();
   burst();
@@ -47,12 +51,13 @@ function completeRoute(message, sub) {
     finished = true;
     return;
   }
-  showBanner(message, `${sub} · progres ${pct}% tersimpan ✓`);
+  showBanner(message, `${sub} · BERUNTUN ×${streak} · skor ${pilotScore} · progres ${pct}% ✓`);
   const next = ROUTES.findIndex((_, i) => !save.done.includes(i));
   setTimeout(() => startRoute(next >= 0 ? next : (routeIndex + 1) % ROUTES.length), 1400);
 }
 
 function failRoute(message, sub) {
+  streak = 0;
   thud();
   shake = 14;
   flash = 0.5;
@@ -89,8 +94,11 @@ function judgeArrival() {
   }
   const tol = ringRadius(route, ringLeft) * 1.55;
   if (dx < tol && dy < tol * 0.9) {
-    completeRoute(route.kind === 'foto' ? 'FOTO KAWAH DAPAT! 📸' : 'PAKET TERANTAR! 📦',
-      `${route.cargo} sampai di ${ISLANDS[route.island].name}`);
+    const acc = 1 - Math.max(dx / tol, dy / (tol * 0.9));
+    const label = acc > 0.72 ? 'TEPAT TENGAH! 🎯' : acc < 0.22 ? 'NYARIS! 😅' : null;
+    completeRoute(label || (route.kind === 'foto' ? 'FOTO KAWAH DAPAT! 📸' : 'PAKET TERANTAR! 📦'),
+      `${route.cargo} sampai di ${ISLANDS[route.island].name}`,
+      acc > 0.72 ? 50 : acc < 0.22 ? 10 : 0);
   } else {
     failRoute('RING TERLEWAT!', 'ikuti garis titik emas dan lawan dorongan angin');
   }
@@ -99,7 +107,12 @@ function judgeArrival() {
 function step(dt, t) {
   if (paused || finished) return;
   const route = ROUTES[routeIndex];
-  stepPlane(plane, input, windPush(route), dt);
+  const wx = weatherFor(route, routeIndex);
+  const gust = wx.gust * (1 + Math.sin(t * 2.7) * (wx.id === 'badai' ? 0.45 : 0.12));
+  stepPlane(plane, input, windPush(route) * gust, dt);
+  plane.speed *= Math.pow(wx.drag, dt * 2);
+  plane.fuel = Math.max(0, plane.fuel - dt * 0.22 * (wx.fuelBurn - 1));
+  if (wx.id === 'hujan' || wx.id === 'badai') shake = Math.max(shake, wx.id === 'badai' ? 2.6 : 1.2);
   scroll += dt * plane.speed / 900;
   dist -= plane.speed * 1.55 * dt;
   ringLeft -= dt;
@@ -140,8 +153,14 @@ function step(dt, t) {
 function render(t) {
   const w = canvas.width, h = canvas.height;
   const route = ROUTES[routeIndex];
+  const wx = weatherFor(route, routeIndex);
   ctx.save();
   if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+  // Kamera hidup: horizon miring melawan bank + bob halus + skala aman tepi
+  ctx.translate(w / 2, h / 2);
+  ctx.rotate(-plane.bank * 0.045);
+  ctx.scale(1.035, 1.035);
+  ctx.translate(-w / 2, -h / 2 + Math.sin(t * 1.7) * h * 0.004);
   drawSky(ctx, w, h, t);
   drawSea(ctx, w, h, t, scroll);
   drawArchipelago(ctx, w, h, t, route.island, scroll);
@@ -156,11 +175,18 @@ function render(t) {
     drawRunway(ctx, ringScreenX, h * 0.60, w, h, approach);
   }
   drawRouteLine(ctx, w / 2 + plane.x * w * 0.30, h * 0.66, ringScreenX, ringScreenY, t);
+  ctx.save();
+  if (wx.fog > 0) ctx.globalAlpha = 1 - wx.fog * 0.45 * (1 - approach);
   drawRing(ctx, ringScreenX, ringScreenY, radius, t, ringLeft < 10);
+  ctx.restore();
+  drawFog(ctx, w, h, t, wx.fog);
 
   const planeX = w / 2 + plane.x * w * 0.30;
   const planeY = h * (0.82 - plane.alt * 0.32);
-  drawPlane(ctx, planeX, planeY, h * 0.20, plane, t);
+  drawPlane(ctx, planeX, planeY, h * 0.235, plane, t);
+  drawForegroundClouds(ctx, w, h, t, plane.speed, scroll);
+  drawSpeedLines(ctx, w, h, t, plane.speed);
+  drawRain(ctx, w, h, t, wx, route.wind);
 
   for (const pt of particles) {
     ctx.globalAlpha = Math.max(0, pt.life);
@@ -173,7 +199,7 @@ function render(t) {
     ctx.fillRect(0, 0, w, h);
   }
   ctx.restore();
-  updateHud({ plane, route, routeIndex, doneCount: save.done.length, ringLeft, dist });
+  updateHud({ plane, route, routeIndex, doneCount: save.done.length, ringLeft, dist, weather: wx, streak, pilotScore });
 }
 
 function resize() {
@@ -186,15 +212,23 @@ resize();
 // Mode screenshot deterministik untuk cover + galeri juri.
 if (shot) {
   save.done = shot === 'map' ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : [0, 1, 2, 3, 4, 5, 6];
-  startRoute(shot === 'land' ? 4 : shot === 'foto' ? 2 : 7);
+  startRoute(shot === 'land' ? 4 : shot === 'foto' ? 2 : shot === 'win' ? 7 : 17);
   plane.x = 0.08;
   plane.alt = shot === 'land' ? 0.20 : 0.56;
   plane.speed = shot === 'land' ? 88 : 142;
   plane.throttle = shot === 'land' ? 0.34 : 0.74;
   plane.fuel = 74;
   plane.bank = 0.18;
+  ringX = -0.16;
+  if (shot !== 'win') { streak = 3; pilotScore = 400; }
   dist = ROUTES[routeIndex].dist * 0.42;
   ringLeft = 45;
+  scroll = 2.35;
+  if (shot === 'win') {
+    streak = 4; pilotScore = 575;
+    burst();
+    showBanner('PAKET TERANTAR! 📦', 'kerang mutiara sampai di Pulau Karang · BERUNTUN ×4 · skor 575 · progres 33% ✓', 60000);
+  }
   if (shot === 'map') openMap();
 } else {
   startRoute(routeIndex, false);

@@ -5,10 +5,13 @@ import { forecastText } from './forecast.js';
 const $ = (id) => document.getElementById(id);
 
 export function updateHud(state) {
-  const { plane, route, routeIndex, doneCount, ringLeft, dist } = state;
+  const { plane, route, routeIndex, doneCount, ringLeft, dist, weather, streak, pilotScore } = state;
   $('paket-counter').textContent = `PAKET ${doneCount}/24`;
   $('route-label').textContent = `RUTE ${routeIndex + 1}/24 · ${ISLANDS[route.island].name}`;
-  const fc = forecastText(route, plane.fuel, ringLeft);
+  $('streak-line').textContent = streak > 0
+    ? `🔥 ANTAR BERUNTUN ×${streak} · skor pilot ${pilotScore}`
+    : 'antar beruntun untuk bonus skor';
+  const fc = forecastText(route, plane.fuel, ringLeft, weather);
   $('forecast-title').textContent = fc.title;
   $('forecast-kind').textContent = fc.kind;
   $('forecast-lines').innerHTML = fc.lines.map((l) => `<div>${l}</div>`).join('');

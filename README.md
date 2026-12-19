@@ -29,13 +29,21 @@ habis, dan margin bahan bakar yang benar-benar menentukan sampai atau tidak.
 - Keputusan nyata: melawan angin forecast, mengejar ring sebelum menutup,
   memilih mendarat isi bensin atau nekat, menjaga kecepatan di atas stall
   78 kt dan di bawah 105 kt saat menyentuh landasan.
+- **Cuaca per rute terlihat + mekanis**: cerah senja, kabut (ring samar
+  sampai dekat), hujan (drag + turbulensi), badai (gust angin, bakar
+  bahan bakar ekstra, kilat) — semua tertulis di forecast sebelum commit.
+- **ANTAR BERUNTUN ×N + skor pilot**: tepat tengah ring bonus, nyaris
+  tetap dihargai, gagal mereset streak.
+- Dunia hidup: awan foreground diskala kecepatan, jejak uap sayap,
+  perahu nelayan, aliran lava, palem, horizon miring mengikuti bank.
 - Audio sintesis WebAudio: mesin baling-baling, angin, chime paket, dentum.
 
 ## Struktur file (satu tugas per file)
 
 - `game/index.html` — kerangka + HUD + peta rute.
 - `game/src/main.js` — boot, loop, penilaian misi.
-- `game/src/world.js` — langit senja, laut, pulau vulkanik, ring, landasan.
+- `game/src/world.js` — langit senja, laut + perahu, pulau vulkanik berlapis, ring, landasan.
+- `game/src/effects.js` — awan kecepatan, garis angin, hujan, kabut, kilat.
 - `game/src/plane.js` — pesawat hero + fisika terbang.
 - `game/src/missions.js` — data 9 pulau / 24 rute / 3 jenis misi.
 - `game/src/forecast.js` — angin, ring menutup, margin bahan bakar.

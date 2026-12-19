@@ -38,6 +38,24 @@ export function stepPlane(p, input, wind, dt) {
 // Gambar pesawat besar dari belakang-atas: badan, sayap, ekor, kokpit,
 // baling-baling blur, paket kurir di sayap, lampu navigasi, bayangan.
 export function drawPlane(ctx, cx, cy, size, p, t) {
+  // Jejak uap ujung sayap: makin cepat makin panjang & terang
+  if (p.speed > 108) {
+    for (const side of [-1, 1]) {
+      const tx = cx + side * size * 1.52, ty = cy + size * 0.10;
+      const len = size * (0.7 + (p.speed - 108) / 55);
+      const g = ctx.createLinearGradient(tx, ty, tx - side * len * 0.25, ty + len);
+      g.addColorStop(0, 'rgba(255,244,228,0.55)');
+      g.addColorStop(1, 'rgba(255,244,228,0)');
+      ctx.strokeStyle = g;
+      ctx.lineWidth = size * 0.045;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.quadraticCurveTo(tx - side * len * 0.1, ty + len * 0.55,
+        tx - side * len * 0.28 + Math.sin(t * 7 + side) * 4, ty + len);
+      ctx.stroke();
+    }
+  }
   // Bayangan di laut/sawah
   ctx.fillStyle = 'rgba(20,16,50,0.30)';
   ctx.beginPath();
@@ -57,11 +75,11 @@ export function drawPlane(ctx, cx, cy, size, p, t) {
   wingGrad.addColorStop(1, '#b8432f');
   ctx.fillStyle = wingGrad;
   ctx.beginPath();
-  ctx.moveTo(-s * 1.52, s * 0.10);
-  ctx.quadraticCurveTo(-s * 0.7, -s * 0.16, 0, -s * 0.10);
-  ctx.quadraticCurveTo(s * 0.7, -s * 0.16, s * 1.52, s * 0.10);
-  ctx.quadraticCurveTo(s * 0.7, s * 0.20, 0, s * 0.16);
-  ctx.quadraticCurveTo(-s * 0.7, s * 0.20, -s * 1.52, s * 0.10);
+  ctx.moveTo(-s * 1.58, s * 0.02);
+  ctx.quadraticCurveTo(-s * 0.7, -s * 0.24, 0, -s * 0.14);
+  ctx.quadraticCurveTo(s * 0.7, -s * 0.24, s * 1.58, s * 0.02);
+  ctx.quadraticCurveTo(s * 0.7, s * 0.26, 0, s * 0.20);
+  ctx.quadraticCurveTo(-s * 0.7, s * 0.26, -s * 1.58, s * 0.02);
   ctx.closePath();
   ctx.fill();
   ctx.strokeStyle = 'rgba(60,26,40,0.55)';
@@ -147,6 +165,19 @@ export function drawPlane(ctx, cx, cy, size, p, t) {
     ctx.arc(i * s * 0.09, -s * 0.13, s * 0.022, 0, Math.PI * 2);
     ctx.fill();
   }
+
+  // Syal pilot merah berkibar ke belakang mengikuti kecepatan
+  ctx.strokeStyle = '#c94f4f';
+  ctx.lineWidth = s * 0.055;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(s * 0.06, -s * 0.24);
+  ctx.quadraticCurveTo(s * 0.22 + Math.sin(t * 11) * s * 0.05, -s * 0.02,
+    s * 0.16 + Math.sin(t * 13 + 1) * s * 0.09, s * 0.26);
+  ctx.stroke();
+  ctx.strokeStyle = '#ffd76e';
+  ctx.lineWidth = s * 0.02;
+  ctx.stroke();
 
   // Ekor: stabilizer + sirip tegak berlogo matahari
   ctx.fillStyle = '#c94f36';

@@ -14,7 +14,18 @@ export function fuelMargin(route, fuel) {
   return Math.round(fuel - route.fuelNeed);
 }
 
-export function forecastText(route, fuel, ringLeft) {
+// Cuaca per rute: terlihat di layar DAN mengubah permainan.
+// badai: gust angin + fuel ekstra · hujan: drag + turbulensi ·
+// kabut: ring samar sampai dekat · cerah: bonus kecepatan bersih.
+export function weatherFor(route, index) {
+  if (route.wind >= 22) return { id: 'badai', label: '⛈ BADAI', gust: 1.9, drag: 0.92, fuelBurn: 1.5, fog: 0.25 };
+  if (route.wind >= 18) return { id: 'hujan', label: '🌧 HUJAN', gust: 1.35, drag: 0.95, fuelBurn: 1.2, fog: 0.12 };
+  if (ISLANDS[route.island].id === 'kabut' || index % 5 === 3)
+    return { id: 'kabut', label: '🌫 KABUT', gust: 1.0, drag: 1.0, fuelBurn: 1.0, fog: 0.75 };
+  return { id: 'cerah', label: '🌇 CERAH SENJA', gust: 1.0, drag: 1.04, fuelBurn: 0.92, fog: 0 };
+}
+
+export function forecastText(route, fuel, ringLeft, weather) {
   const isl = ISLANDS[route.island];
   const margin = fuelMargin(route, fuel);
   const fuelLine = margin >= 0
@@ -27,6 +38,7 @@ export function forecastText(route, fuel, ringLeft) {
       `angin ${route.wind} kt dari ${route.from}`,
       `ring tutup ${Math.max(0, Math.ceil(ringLeft))} dtk`,
       fuelLine,
+      `cuaca: ${weather ? weather.label : 'CERAH'}`,
       `muatan: ${route.cargo}`,
     ],
     danger: margin < 0 || ringLeft < 10,

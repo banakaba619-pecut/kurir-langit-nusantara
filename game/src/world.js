@@ -68,6 +68,47 @@ export function drawSea(ctx, w, h, t, scroll) {
     const xx = w * 0.5 + Math.sin(i * 12.9 + t * 2) * spread;
     ctx.fillRect(xx - spread * 0.32, yy, spread * 0.64, 2);
   }
+  // Perahu nelayan berjejak ombak + pulau karang kecil paralaks
+  for (let i = 0; i < 5; i++) {
+    const prog = ((i * 0.23 + scroll * (0.5 + i * 0.13)) % 1.25);
+    const bx = (i % 2 ? 1.12 - prog : prog - 0.12) * w;
+    const by = horizon + (h - horizon) * (0.24 + (i % 3) * 0.2);
+    const bs = 0.5 + (by - horizon) / (h - horizon);
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(bx - 34 * bs, by + 7 * bs);
+    ctx.quadraticCurveTo(bx, by + 13 * bs, bx + 34 * bs, by + 7 * bs);
+    ctx.stroke();
+    ctx.fillStyle = '#2c2347';
+    ctx.beginPath();
+    ctx.moveTo(bx - 20 * bs, by);
+    ctx.lineTo(bx + 20 * bs, by);
+    ctx.lineTo(bx + 12 * bs, by + 8 * bs);
+    ctx.lineTo(bx - 12 * bs, by + 8 * bs);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f7e3c0';
+    ctx.beginPath();
+    ctx.moveTo(bx, by - 26 * bs);
+    ctx.lineTo(bx, by);
+    ctx.lineTo(bx + 15 * bs, by);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffd76e';
+    ctx.beginPath(); ctx.arc(bx - 8 * bs, by - 3 * bs, 2.6 * bs, 0, Math.PI * 2); ctx.fill();
+  }
+  for (let i = 0; i < 4; i++) {
+    const prog = ((i * 0.31 + scroll * 0.9) % 1.3);
+    const ix = (i % 2 ? 1.15 - prog : prog - 0.15) * w;
+    const iy = h * (0.86 + (i % 2) * 0.08);
+    ctx.fillStyle = 'rgba(34,28,64,0.85)';
+    ctx.beginPath();
+    ctx.ellipse(ix, iy, w * 0.055, h * 0.016, 0, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(ix, iy + 3, w * 0.065, h * 0.008, 0, 0, Math.PI);
+    ctx.stroke();
+  }
   // Garis ombak perspektif
   ctx.strokeStyle = 'rgba(255,255,255,0.13)';
   ctx.lineWidth = 1.5;
@@ -114,7 +155,38 @@ export function drawIsland(ctx, cx, baseY, size, island, t, detail = true) {
     ctx.arc(cx + p * size * 0.5, peakY - p * size * 0.55, size * (0.05 + p * 0.11), 0, Math.PI * 2);
     ctx.fill();
   }
+  // Aliran lava menyala dari kawah ke lereng
+  ctx.strokeStyle = 'rgba(255,140,60,0.9)';
+  ctx.lineWidth = Math.max(2, size * 0.02);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx + size * 0.05, peakY + size * 0.02);
+  ctx.quadraticCurveTo(cx + size * 0.2, peakY + size * 0.3, cx + size * 0.3, peakY + size * 0.52);
+  ctx.quadraticCurveTo(cx + size * 0.36, peakY + size * 0.68, cx + size * 0.44, baseY - size * 0.06);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,205,110,0.85)';
+  ctx.lineWidth = Math.max(1, size * 0.008);
+  ctx.stroke();
   if (!detail) return;
+  // Palem siluet di kaki pulau
+  ctx.strokeStyle = 'rgba(24,40,44,0.9)';
+  for (let i = 0; i < 7; i++) {
+    const px = cx - half * 0.85 + i * half * 0.27;
+    const py = baseY - size * 0.01;
+    const ph = size * (0.09 + (i % 3) * 0.02);
+    ctx.lineWidth = Math.max(2, size * 0.012);
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.quadraticCurveTo(px + ph * 0.18, py - ph * 0.6, px + ph * 0.3, py - ph);
+    ctx.stroke();
+    for (let f = -2; f <= 2; f++) {
+      ctx.beginPath();
+      ctx.moveTo(px + ph * 0.3, py - ph);
+      ctx.quadraticCurveTo(px + ph * 0.3 + f * ph * 0.22, py - ph * 1.18,
+        px + ph * 0.3 + f * ph * 0.38, py - ph * 0.92);
+      ctx.stroke();
+    }
+  }
   // Sawah bertingkat di lereng
   for (let i = 0; i < 5; i++) {
     const yy = peakY + size * (0.34 + i * 0.13);
@@ -155,6 +227,13 @@ export function drawIsland(ctx, cx, baseY, size, island, t, detail = true) {
 // Kepulauan latar: pulau tujuan besar di tengah, tetangga lebih kecil.
 export function drawArchipelago(ctx, w, h, t, targetIsland, scroll) {
   const horizon = h * 0.60;
+  // Lapisan terjauh: siluet pucat atmosfer untuk kedalaman
+  ctx.save();
+  ctx.globalAlpha = 0.4;
+  ISLANDS.slice(0, 5).forEach((isl, i) => {
+    drawIsland(ctx, w * (0.02 + i * 0.24), horizon + h * 0.004, h * 0.085, isl, t, false);
+  });
+  ctx.restore();
   const others = ISLANDS.filter((_, i) => i !== targetIsland);
   others.slice(0, 4).forEach((isl, i) => {
     const cx = w * (0.08 + i * 0.27) + Math.sin(scroll * 2 + i) * 6;
