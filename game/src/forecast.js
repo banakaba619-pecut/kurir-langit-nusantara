@@ -37,7 +37,7 @@ export function forecastText(route, fuel, ringLeft, weather) {
     lines: [
       `angin ${route.wind} kt dari ${route.from}`,
       route.kind === 'balap'
-        ? '🏁 8 ring berurutan — kejar ghost!'
+        ? '🏁 8 ring — kejar ghost + rival!'
         : `ring tutup ${Math.max(0, Math.ceil(ringLeft))} dtk`,
       fuelLine,
       `cuaca: ${weather ? weather.label : 'CERAH'}`,

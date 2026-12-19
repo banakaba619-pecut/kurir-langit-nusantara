@@ -31,3 +31,15 @@ export function judgeRaceRing(race, dx, dy) {
   const done = race.ring >= 8;
   return { hit, done, beat: done && race.time < race.ghost, bonus };
 }
+
+// Progres balap 0..1 untuk ghost pesawat transparan + balon rival.
+// Ghost finis tepat di race.ghost detik; rival sedikit lebih lambat
+// (ghost x1.03) dengan goyangan kecil supaya posisi bisa berubah.
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+export function ghostProgress(race) { return clamp01(race.time / race.ghost); }
+export function playerProgress(race, dist) {
+  return clamp01((race.ring + 1 - Math.min(1, dist / RACE_SEGMENT)) / 8);
+}
+export function rivalProgress(race) {
+  return clamp01(race.time / (race.ghost * 1.03) + Math.sin(race.time * 0.35) * 0.012);
+}

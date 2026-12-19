@@ -3,10 +3,15 @@
 
 // Balon rival melayang di depan; makin dekat pesawat makin besar balonnya,
 // label RIVAL + jarak terbaca. approach 0..1 dari segmen rute saat ini.
-export function drawRivalBalloon(ctx, w, h, t, approach, planeX) {
-  const scale = 0.45 + approach * 0.85;
+export function drawRivalBalloon(ctx, w, h, t, approach, planeX, race = null) {
+  // Di rute balap balon ikut balapan penuh: posisi dari progres rival vs
+  // pemain — di depan = lebih tinggi/kecil, tertinggal = turun/membesar.
+  const delta = race ? race.rival - race.player : 0;
+  const scale = race ? Math.max(0.5, Math.min(1.45, 1.05 - delta * 2.4))
+    : 0.45 + approach * 0.85;
   const bx = w * 0.215 + Math.sin(t * 0.8) * w * 0.012;
-  const by = h * (0.44 - approach * 0.05) + Math.sin(t * 1.3) * h * 0.012;
+  const by = h * (race ? 0.42 - delta * 0.55 : 0.44 - approach * 0.05)
+    + Math.sin(t * 1.3) * h * 0.012;
   const r = h * 0.055 * scale;
   // Tali + keranjang + paket rival
   ctx.strokeStyle = 'rgba(60,40,30,0.9)';
@@ -32,16 +37,18 @@ export function drawRivalBalloon(ctx, w, h, t, approach, planeX) {
   ctx.ellipse(bx, by, r * 1.02, r * 1.05, 0, 0, Math.PI * 2);
   ctx.stroke();
   // Label rival + status salip
-  const label = approach > 0.72 ? '🎈 RIVAL TERSALIP! ✓'
+  const label = race
+    ? (delta <= 0 ? '🎈 RIVAL — KAMU #1 ✓' : '🎈 RIVAL #1 — KEJAR!')
+    : approach > 0.72 ? '🎈 RIVAL TERSALIP! ✓'
     : `🎈 RIVAL ${Math.max(40, Math.round((1 - approach) * 900))} m`;
   ctx.font = `900 ${Math.max(13, h * 0.027)}px "Segoe UI", system-ui, sans-serif`;
   ctx.textAlign = 'center';
   const tw = ctx.measureText(label).width;
   ctx.fillStyle = 'rgba(28,20,52,0.80)';
   ctx.beginPath();
-  ctx.roundRect(bx - tw / 2 - 12, by - r * 1.62, tw + 24, h * 0.046, 10);
+  ctx.roundRect(bx - tw / 2 - 16, by - r * 1.62, tw + 32, h * 0.046, 10);
   ctx.fill();
-  ctx.strokeStyle = approach > 0.72 ? '#7dff8a' : '#ffb3a0';
+  ctx.strokeStyle = (race ? delta <= 0 : approach > 0.72) ? '#7dff8a' : '#ffb3a0';
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.fillStyle = '#fff7e8';

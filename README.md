@@ -42,8 +42,15 @@ habis, dan margin bahan bakar yang benar-benar menentukan sampai atau tidak.
   tekan **F**/klik saat titik fokus menyala untuk bonus kualitas foto
   (counter `FOTO x/6`), lalu tetap lewati ring-nya.
 - **🏁 BALAP RING ×8**: panel timer besar `RING x/8 · ⏱ m:ss.d` +
-  status ghost (di depan/kejar) terbaca di layar; kena beruntun bonus
-  skor, meleset penalti +3 detik; waktu terbaik per rute tersimpan.
+  status ghost (di depan/kejar) terbaca di layar; **ghost pesawat
+  transparan terbang di samping** dari ghost time, dan **balon rival
+  ikut balapan penuh** dengan panel posisi `KAMU #1/#2` live; kena
+  beruntun bonus skor, meleset penalti +3 detik; waktu terbaik per
+  rute tersimpan.
+- **🏆 Leaderboard lokal antar-rute** di peta: rekor balap tiap rute,
+  foto terbaik %, streak terbaik, skor pilot — semua tersimpan.
+- **📻 Radio kurir**: pesan singkat lucu per pulau terbaca di HUD,
+  berganti tiap rute ("pala utuh, jangan diguncang!").
 - **Event udara**: balon kurir rival berlabel jarak yang bisa disalip,
   zona petir merah berlabel HINDARI di forecast (masuk = turbulensi +
   damage), kawanan burung migrasi bentuk V melintasi langit.
@@ -73,7 +80,8 @@ habis, dan margin bahan bakar yang benar-benar menentukan sampai atau tidak.
 - `game/src/hud.js` — counter, forecast, instrumen, peta stempel.
 - `game/src/meta.js` — level pilot, koin, bengkel upgrade.
 - `game/src/save.js` — progres tersimpan localStorage.
-- `game/src/race.js` — balap ring ×8, timer, ghost tersimpan.
+- `game/src/race.js` — balap ring ×8, timer, ghost + progres rival.
+- `game/src/radio.js` — radio kurir per pulau + baris rekor lokal.
 - `game/src/events.js` — balon rival, zona petir, migrasi burung.
 - `game/src/landmarks.js` — landmark + palet langit tiap pulau.
 - `game/src/audio.js` — audio + musik sintesis tanpa aset.

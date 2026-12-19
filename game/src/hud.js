@@ -2,6 +2,8 @@
 import { ISLANDS, ROUTES } from './missions.js';
 import { forecastText } from './forecast.js';
 import { UPGRADES, pilotRank, fotoDone, hasUpgrade } from './meta.js';
+import { RADIO, recordText } from './radio.js';
+import { playerProgress, rivalProgress, fmtRaceTime } from './race.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -13,8 +15,9 @@ export function updateHud(state) {
   const foto = fotoDone(save);
   const owned = UPGRADES.filter((u) => hasUpgrade(save, u.id)).map((u) => u.icon).join(' ');
   $('meta-line').textContent =
-    `Lv${rank.level} ${rank.title} · 🪙 ${save.coins | 0} koin · 📸 FOTO ${foto.done}/${foto.total}` +
-    (owned ? ` · ${owned}` : '');
+    `Lv${rank.level} ${rank.title} · 🪙${save.coins | 0} · 📸${foto.done}/${foto.total}` +
+    (owned ? ` · ${owned}` : '') + ' · tersave ✓';
+  $('radio-line').textContent = RADIO[route.island];
   const raceEl = $('race-panel');
   if (race && route.kind === 'balap') {
     raceEl.style.display = 'block';
@@ -24,6 +27,11 @@ export function updateHud(state) {
       ? `👻 GHOST ${fmt(race.ghost)} — KAMU DI DEPAN! ✓`
       : `👻 GHOST ${fmt(race.ghost)} — kejar!`;
     $('race-ghost').style.color = race.time <= race.ghost * (race.ring + 1) / 8 ? '#7dff8a' : '#ffb3a0';
+    const pos = playerProgress(race, dist) >= rivalProgress(race) ? 1 : 2;
+    $('race-pos').textContent = pos === 1
+      ? '🎈 POSISI KAMU #1 — balon rival di belakang'
+      : '🎈 POSISI KAMU #2 — salip balon rival!';
+    $('race-pos').style.color = pos === 1 ? '#7dff8a' : '#ffb3a0';
   } else {
     raceEl.style.display = 'none';
   }
@@ -91,6 +99,8 @@ export function renderMap(save, current, onPick, onBuy) {
     btn.addEventListener('click', () => onPick(i));
     grid.appendChild(btn);
   });
+  // Leaderboard lokal antar-rute: rekor balap/foto/streak tersimpan.
+  $('records').textContent = recordText(save, fmtRaceTime);
   // Bengkel upgrade: harga + efek terbaca, beli pakai koin kurir.
   const shop = $('shop');
   shop.innerHTML = '<div id="shop-title">🔧 BENGKEL UPGRADE — koin dari antar paket</div>';

@@ -7,7 +7,8 @@ import { loadSave, markDone, storeSave } from './save.js';
 import { hasUpgrade, earnCoins, buyUpgrade } from './meta.js';
 import { initAudio, engineSound, chime, thud, click, shutter, coin, toggleMusic } from './audio.js';
 import { drawRivalBalloon, drawStormCell, drawMigration } from './events.js';
-import { RACE_POS, RACE_SEGMENT, newRace, judgeRaceRing, fmtRaceTime } from './race.js';
+import { RACE_POS, RACE_SEGMENT, newRace, judgeRaceRing, fmtRaceTime,
+  ghostProgress, playerProgress, rivalProgress } from './race.js';
 import { drawSky, drawSea, drawArchipelago, drawRing, drawRouteLine, drawRunway } from './world.js';
 import { newPlane, stepPlane, drawPlane } from './plane.js';
 import { updateHud, showBanner, renderMap } from './hud.js';
@@ -56,6 +57,8 @@ function startRoute(index, keepFuel = true) {
 
 function completeRoute(message, sub, bonus = 0) {
   streak += 1;
+  save.records = save.records || { fotoBest: 0, streakBest: 0 };
+  save.records.streakBest = Math.max(save.records.streakBest || 0, streak);
   pilotScore += 100 + bonus + (streak - 1) * 25;
   const earned = earnCoins(bonus, streak);
   save.coins = (save.coins | 0) + earned;
@@ -161,6 +164,9 @@ function captureFoto() {
   const dx = Math.abs(plane.x - ringX), dy = Math.abs(plane.alt - ringAlt);
   const quality = Math.max(0.15, 1 - Math.max(dx, dy) / 0.55);
   fotoBonus = Math.round(quality * 70);
+  save.records = save.records || { fotoBest: 0, streakBest: 0 };
+  save.records.fotoBest = Math.max(save.records.fotoBest || 0, Math.round(quality * 100));
+  storeSave(save);
   fotoCaptured = true;
   whiteFlash = 0.85;
   shutter();
@@ -238,6 +244,38 @@ function step(dt, t) {
   void t;
 }
 
+// Ghost pesawat transparan terbang di samping: posisi dari ghost time,
+// di depan = lebih tinggi/kecil, tertinggal = turun ke dekat pemain.
+function drawGhostPlane(ctx, w, h, t, planeX, planeY) {
+  const gp = ghostProgress(race);
+  const delta = gp - playerProgress(race, dist);
+  const ring = Math.min(7, Math.floor(gp * 8));
+  const gx = planeX + w * 0.205 + RACE_POS[ring][0] * w * 0.06;
+  const gy = Math.max(h * 0.42, Math.min(h * 0.74, planeY - delta * h * 1.15));
+  const size = h * Math.max(0.10, Math.min(0.20, 0.165 - delta * 0.12));
+  ctx.save();
+  ctx.globalAlpha = 0.42;
+  drawPlane(ctx, gx, gy, size,
+    { speed: 130, bank: Math.sin(t * 1.4) * 0.18, pitch: 0, prop: t * 40, gear: 0, damage: 0 }, t);
+  ctx.globalAlpha = 0.92;
+  const label = delta > 0.005 ? '👻 GHOST DI DEPAN' : '👻 GHOST';
+  ctx.font = `900 ${Math.max(12, h * 0.026)}px "Segoe UI", system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  const tw = ctx.measureText(label).width;
+  ctx.fillStyle = 'rgba(28,20,52,0.78)';
+  ctx.beginPath();
+  ctx.roundRect(gx - tw / 2 - 10, gy - size * 1.28, tw + 20, h * 0.044, 9);
+  ctx.fill();
+  ctx.strokeStyle = '#bfe8ff';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.fillStyle = '#dff4ff';
+  ctx.fillText(label, gx, gy - size * 1.28 + h * 0.031);
+  ctx.textAlign = 'left';
+  ctx.restore();
+  void planeX;
+}
+
 function render(t) {
   const w = canvas.width, h = canvas.height;
   const route = ROUTES[routeIndex];
@@ -276,9 +314,12 @@ function render(t) {
     drawStormCell(ctx, w, h, t, route.from === 'timur' ? -1 : 1);
   }
   if (route.kind === 'balap' || route.kind === 'paket') {
-    drawRivalBalloon(ctx, w, h, t, approach, planeX);
+    drawRivalBalloon(ctx, w, h, t, approach, planeX,
+      route.kind === 'balap'
+        ? { rival: rivalProgress(race), player: playerProgress(race, dist) } : null);
   }
   drawLiving(ctx, w, h, t, scroll, planeX, planeY, wx);
+  if (route.kind === 'balap') drawGhostPlane(ctx, w, h, t, planeX, planeY);
   drawPlane(ctx, planeX, planeY, h * 0.235, plane, t);
   if (route.kind === 'foto') {
     drawFotoFrame(ctx, w, h, t, approach >= 0.45, fotoCaptured);
@@ -335,6 +376,8 @@ if (shot) {
   save.coins = 240;
   save.upgrades = ['tank'];
   save.score = 400;
+  save.raceBest = { 8: 36.2, 15: 39.0 };
+  save.records = { fotoBest: 92, streakBest: 5 };
   startRoute(shot === 'land' ? 4 : shot === 'foto' ? 2 : shot === 'win' ? 7 : 15);
   plane.x = 0.08;
   plane.alt = shot === 'land' ? 0.20 : 0.56;

@@ -10,16 +10,16 @@
   #game { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
   .panel { position:fixed; background:rgba(28,20,52,.72); border:1.5px solid rgba(255,215,110,.65);
     border-radius:14px; padding:10px 14px; backdrop-filter:blur(3px); }
-  #counter-panel { top:14px; left:14px; }
+  #counter-panel { top:14px; left:14px; max-width:340px; }
   #game-title { font-size:15px; font-weight:800; letter-spacing:.14em; color:#ffd76e; }
   #paket-counter { font-size:40px; font-weight:900; line-height:1.05; text-shadow:0 2px 10px rgba(0,0,0,.5); }
   #route-label { font-size:14px; font-weight:700; color:#ffe9bd; }
-  #save-line { font-size:12px; color:#9fe8a8; font-weight:700; }
+  #radio-line { font-size:12.5px; color:#9fe8a8; font-weight:750; margin-top:2px; }
   #streak-line { font-size:13.5px; color:#ffb3a0; font-weight:850; }
   #meta-line { font-size:13.5px; color:#ffe9bd; font-weight:850; margin-top:2px; }
   #forecast { top:14px; right:14px; width:262px; }
   #forecast.danger { border-color:#ff5a4e; }
-  #forecast-title { font-size:17px; font-weight:900; color:#ffd76e; }
+  #forecast-title { font-size:16px; white-space:nowrap; font-weight:900; color:#ffd76e; }
   #forecast-kind { font-size:13px; font-weight:800; letter-spacing:.1em; color:#ffb3a0; margin:2px 0 6px; }
   #forecast-lines { font-size:15px; font-weight:650; line-height:1.45; }
   #instruments { left:50%; transform:translateX(-50%); bottom:12px; display:flex; gap:14px; flex-wrap:nowrap; white-space:nowrap;
@@ -48,7 +48,7 @@
     flex-direction:column; align-items:center; padding:26px; box-sizing:border-box; z-index:5; }
   #map-overlay.open { display:flex; }
   #map-title { font-size:26px; font-weight:950; color:#ffd76e; letter-spacing:.06em; margin-bottom:12px; }
-  #map-islands { position:relative; width:min(880px,92vw); height:46vh;
+  #map-islands { position:relative; width:min(880px,92vw); height:36vh;
     background:linear-gradient(180deg,#3a3570,#22355e); border:2px solid rgba(255,215,110,.6);
     border-radius:18px; }
   .island-node { position:absolute; transform:translate(-50%,-50%); text-align:center; }
@@ -58,7 +58,7 @@
   .island-prog { font-size:12px; font-weight:700; color:#ffe9bd; }
   .stamp.gold { color:#ffd76e; border-color:#ffd76e; background:rgba(255,180,40,.18);
     box-shadow:0 0 12px rgba(255,200,80,.55); }
-  #shop { display:flex; gap:10px; margin-top:16px; align-items:stretch; flex-wrap:wrap;
+  #shop { display:flex; gap:10px; margin-top:12px; align-items:stretch; flex-wrap:wrap;
     justify-content:center; max-width:92vw; }
   #shop-title { width:100%; text-align:center; font-size:16px; font-weight:950;
     color:#ffd76e; letter-spacing:.08em; }
@@ -70,7 +70,10 @@
   .shop-btn.owned { background:rgba(46,125,79,.55); border-color:#7dff8a; opacity:1; }
   .stamp { display:inline-block; font-size:11px; font-weight:950; color:#7dff8a;
     border:2px solid #7dff8a; border-radius:6px; padding:1px 6px; transform:rotate(-7deg); }
-  #route-grid { display:grid; grid-template-columns:repeat(12,52px); gap:8px; margin-top:18px; }
+  #records { margin-top:14px; font-size:15px; font-weight:850; color:#ffe9bd; text-align:center;
+    background:rgba(255,215,110,.14); border:1.5px solid rgba(255,215,110,.55);
+    border-radius:12px; padding:8px 16px; max-width:92vw; }
+  #route-grid { display:grid; grid-template-columns:repeat(12,52px); gap:8px; margin-top:12px; }
   .route-btn { font:inherit; font-weight:850; font-size:16px; padding:9px 0; cursor:pointer;
     background:rgba(255,255,255,.12); color:#fff7e8; border:1.5px solid rgba(255,215,110,.55);
     border-radius:10px; }
@@ -83,13 +86,14 @@
   #race-line { font-size:30px; font-weight:950; color:#ffd76e; line-height:1.1;
     font-variant-numeric:tabular-nums; text-shadow:0 2px 10px rgba(0,0,0,.5); }
   #race-ghost { font-size:14.5px; font-weight:850; color:#ffb3a0; }
+  #race-pos { font-size:13.5px; font-weight:850; color:#7dff8a; }
   @media (max-width:980px){ #help{display:none} #forecast{width:196px;padding:8px 11px}
     #forecast-title{font-size:14px} #forecast-lines{font-size:12.5px}
     #counter-panel{padding:8px 11px} #game-title{font-size:11px}
     #paket-counter{font-size:27px} #route-label{font-size:11.5px}
-    #streak-line,#meta-line{font-size:11.5px} #save-line{font-size:10.5px}
+    #streak-line,#meta-line{font-size:11.5px} #radio-line{font-size:10.5px}
     #race-panel{top:150px;padding:6px 16px} #race-line{font-size:21px}
-    #race-ghost{font-size:12px} #instruments{gap:9px;padding:8px 14px}
+    #race-ghost{font-size:12px} #race-pos{font-size:11px} #instruments{gap:9px;padding:8px 14px}
     .inst{min-width:42px} .inst .label{font-size:9px;letter-spacing:.08em} .inst .value{font-size:17px} .bar-wrap{width:62px} }
   #status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 </style>
@@ -103,7 +107,7 @@
   <div id="route-label">RUTE 1/24</div>
   <div id="streak-line">antar beruntun untuk bonus skor</div>
   <div id="meta-line">Lv1 Kadet Kurir · 🪙 0 koin · 📸 FOTO 0/6</div>
-  <div id="save-line">progres tersimpan otomatis ✓</div>
+  <div id="radio-line">📻 radio kurir siap</div>
 </div>
 
 <div class="panel" id="forecast">
@@ -115,6 +119,7 @@
 <div class="panel" id="race-panel">
   <div id="race-line">🏁 RING 1/8 · ⏱ 0:00.0</div>
   <div id="race-ghost">👻 GHOST 0:32.0</div>
+  <div id="race-pos">🎈 POSISI KAMU #1</div>
 </div>
 
 <div id="banner"></div>
@@ -142,6 +147,7 @@
 <div id="map-overlay">
   <div id="map-title">PETA RUTE NUSANTARA</div>
   <div id="map-islands"></div>
+  <div id="records">🏆 REKOR TERSIMPAN</div>
   <div id="route-grid"></div>
   <div id="shop"></div>
   <button id="map-close">TERBANG LAGI</button>
