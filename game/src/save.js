@@ -4,7 +4,7 @@ const KEY = 'kurir-langit-nusantara-v1';
 export function loadSave() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return { done: [], best: 0, coins: 0, upgrades: [], score: 0 };
+    if (!raw) return { done: [], best: 0, coins: 0, upgrades: [], score: 0, raceBest: {} };
     const data = JSON.parse(raw);
     return {
       done: Array.isArray(data.done) ? data.done : [],
@@ -12,9 +12,10 @@ export function loadSave() {
       coins: data.coins | 0,
       upgrades: Array.isArray(data.upgrades) ? data.upgrades : [],
       score: data.score | 0,
+      raceBest: (data.raceBest && typeof data.raceBest === 'object') ? data.raceBest : {},
     };
   } catch {
-    return { done: [], best: 0, coins: 0, upgrades: [], score: 0 };
+    return { done: [], best: 0, coins: 0, upgrades: [], score: 0, raceBest: {} };
   }
 }
 

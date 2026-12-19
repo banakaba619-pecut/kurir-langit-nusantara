@@ -1,4 +1,4 @@
-# Kurir Langit Nusantara — antar 24 paket ke 9 pulau vulkanik
+# Kurir Langit Nusantara — antar 24 paket, balap 8 ring lawan ghost, 9 pulau berlandmark
 
 [![make.fun · best-flight-game-20261219-1200](https://make.fun/badge/best-flight-game-20261219-1200.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 [![rank](https://make.fun/badge/best-flight-game-20261219-1200/banakaba619-pecut/kurir-langit-nusantara/rank.svg)](https://make.fun/bounty/best-flight-game-20261219-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
@@ -14,10 +14,14 @@ habis, dan margin bahan bakar yang benar-benar menentukan sampai atau tidak.
 ## Skala jujur
 
 - **24 rute** yang semuanya bisa dipilih dan dimainkan dari peta rute.
-- **9 pulau** vulkanik: Bara, Sawah, Lilin, Ombak, Kopi, Kabut, Rempah,
-  Karang, Senja — masing-masing berstempel saat semua rutenya selesai.
-- **3 jenis misi**: antar paket lewat ring, foto kawah di ring tinggi,
-  mendarat pelan di landasan pendek untuk isi bahan bakar.
+- **9 pulau** vulkanik berlandmark khas + palet langit sendiri: Bara
+  (kawah bara), Sawah (sawah cermin), Lilin (mercusuar), Ombak
+  (pelabuhan derek), Kopi (kebun kopi), Kabut (pita kabut), Rempah
+  (pasar apung), Karang (cincin karang), Senja (kawah senja) —
+  masing-masing berstempel saat semua rutenya selesai.
+- **4 jenis misi**: antar paket lewat ring, foto kawah di ring tinggi,
+  mendarat pelan di landasan pendek untuk isi bahan bakar, dan
+  **balap ring ×8** bertimer melawan ghost waktu terbaik tersimpan.
 - Progres **tersimpan** di localStorage dan terlihat di peta stempel
   (persen selesai + tanda TERSAVE), bertahan setelah reload.
 
@@ -37,6 +41,12 @@ habis, dan margin bahan bakar yang benar-benar menentukan sampai atau tidak.
 - **Verb FOTO KAWAH**: frame bidik kamera + label shutter di layar;
   tekan **F**/klik saat titik fokus menyala untuk bonus kualitas foto
   (counter `FOTO x/6`), lalu tetap lewati ring-nya.
+- **🏁 BALAP RING ×8**: panel timer besar `RING x/8 · ⏱ m:ss.d` +
+  status ghost (di depan/kejar) terbaca di layar; kena beruntun bonus
+  skor, meleset penalti +3 detik; waktu terbaik per rute tersimpan.
+- **Event udara**: balon kurir rival berlabel jarak yang bisa disalip,
+  zona petir merah berlabel HINDARI di forecast (masuk = turbulensi +
+  damage), kawanan burung migrasi bentuk V melintasi langit.
 - **Meta-progres terlihat**: level/gelar pilot (Kadet → Legenda Langit),
   koin kurir dari setiap antar, dan **bengkel upgrade** di peta rute —
   Tangki Besar (bakar −35%), Sayap Lentur (belok +30%, stall 68 kt),
@@ -46,7 +56,10 @@ habis, dan margin bahan bakar yang benar-benar menentukan sampai atau tidak.
   perahu nelayan + feri berlampu, camar mengikuti pesawat, pelangi
   setelah hujan, asap dapur desa, aliran lava, palem, roda pendarat
   turun terlihat saat misi mendarat, horizon miring mengikuti bank.
-- Audio sintesis WebAudio: mesin baling-baling, angin, chime paket, dentum.
+- Peringatan **STALL** terbaca visual (vignette merah berdenyut + label
+  kecepatan) sebelum pesawat benar-benar kehilangan daya angkat.
+- Audio sintesis WebAudio: mesin baling-baling, angin, chime, dentum,
+  plus musik latar gamelan pentatonik ringan (**N** untuk mute).
 
 ## Struktur file (satu tugas per file)
 
@@ -60,7 +73,10 @@ habis, dan margin bahan bakar yang benar-benar menentukan sampai atau tidak.
 - `game/src/hud.js` — counter, forecast, instrumen, peta stempel.
 - `game/src/meta.js` — level pilot, koin, bengkel upgrade.
 - `game/src/save.js` — progres tersimpan localStorage.
-- `game/src/audio.js` — audio sintesis tanpa aset.
+- `game/src/race.js` — balap ring ×8, timer, ghost tersimpan.
+- `game/src/events.js` — balon rival, zona petir, migrasi burung.
+- `game/src/landmarks.js` — landmark + palet langit tiap pulau.
+- `game/src/audio.js` — audio + musik sintesis tanpa aset.
 
 Tanpa build step dan tanpa jaringan: sajikan folder ini secara statis,
 buka `game/index.html` di Chrome desktop, langsung terbang.

@@ -6,15 +6,27 @@ import { UPGRADES, pilotRank, fotoDone, hasUpgrade } from './meta.js';
 const $ = (id) => document.getElementById(id);
 
 export function updateHud(state) {
-  const { plane, route, routeIndex, doneCount, ringLeft, dist, weather, streak, pilotScore, save } = state;
+  const { plane, route, routeIndex, doneCount, ringLeft, dist, weather, streak, pilotScore, save, race } = state;
   $('paket-counter').textContent = `PAKET ${doneCount}/24`;
-  $('route-label').textContent = `RUTE ${routeIndex + 1}/24 · ${ISLANDS[route.island].name}`;
+  $('route-label').textContent = `RUTE ${routeIndex + 1}/24 · ${ISLANDS[route.island].name} ${ISLANDS[route.island].landmarkLabel}`;
   const rank = pilotRank(doneCount);
   const foto = fotoDone(save);
   const owned = UPGRADES.filter((u) => hasUpgrade(save, u.id)).map((u) => u.icon).join(' ');
   $('meta-line').textContent =
     `Lv${rank.level} ${rank.title} · 🪙 ${save.coins | 0} koin · 📸 FOTO ${foto.done}/${foto.total}` +
     (owned ? ` · ${owned}` : '');
+  const raceEl = $('race-panel');
+  if (race && route.kind === 'balap') {
+    raceEl.style.display = 'block';
+    const fmt = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+    $('race-line').textContent = `🏁 RING ${Math.min(race.ring + 1, 8)}/8 · ⏱ ${fmt(race.time)}`;
+    $('race-ghost').textContent = race.time <= race.ghost * (race.ring + 1) / 8
+      ? `👻 GHOST ${fmt(race.ghost)} — KAMU DI DEPAN! ✓`
+      : `👻 GHOST ${fmt(race.ghost)} — kejar!`;
+    $('race-ghost').style.color = race.time <= race.ghost * (race.ring + 1) / 8 ? '#7dff8a' : '#ffb3a0';
+  } else {
+    raceEl.style.display = 'none';
+  }
   $('streak-line').textContent = streak > 0
     ? `🔥 ANTAR BERUNTUN ×${streak} · skor pilot ${pilotScore}`
     : 'antar beruntun untuk bonus skor';

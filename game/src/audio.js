@@ -4,6 +4,10 @@ let ctx = null;
 let engineOsc = null;
 let engineGain = null;
 let windGain = null;
+let musicGain = null;
+let musicTimer = null;
+let musicStep = 0;
+export let musicOn = true;
 
 export function initAudio() {
   if (ctx) return;
@@ -34,6 +38,52 @@ export function initAudio() {
   windGain.gain.value = 0.0;
   noise.connect(band).connect(windGain).connect(ctx.destination);
   noise.start();
+  startMusic();
+}
+
+// Musik latar ringan: gamelan pentatonik sintesis, pelan di bawah mesin.
+const SCALE = [262, 294, 330, 392, 440, 523, 587, 659];
+const MELODY = [4, -1, 5, 4, 2, -1, 3, 2, 0, -1, 2, 3, 4, -1, -1, -1];
+function startMusic() {
+  if (!ctx || musicTimer) return;
+  musicGain = ctx.createGain();
+  musicGain.gain.value = musicOn ? 0.5 : 0;
+  musicGain.connect(ctx.destination);
+  musicTimer = setInterval(() => {
+    if (!musicOn) return;
+    const note = MELODY[musicStep % MELODY.length];
+    musicStep += 1;
+    if (note < 0) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = SCALE[note];
+    g.gain.setValueAtTime(0.045, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    osc.connect(g).connect(musicGain);
+    osc.start(t);
+    osc.stop(t + 0.95);
+    if (musicStep % 8 === 1) { // gong lembut tiap dua birama
+      const go = ctx.createOscillator();
+      const gg = ctx.createGain();
+      go.type = 'sine';
+      go.frequency.value = 131;
+      gg.gain.setValueAtTime(0.05, t);
+      gg.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
+      go.connect(gg).connect(musicGain);
+      go.start(t);
+      go.stop(t + 2.3);
+    }
+  }, 430);
+}
+
+export function toggleMusic() {
+  musicOn = !musicOn;
+  if (musicGain && ctx) {
+    musicGain.gain.setTargetAtTime(musicOn ? 0.5 : 0, ctx.currentTime, 0.1);
+  }
+  return musicOn;
 }
 
 export function engineSound(throttle, speed01) {

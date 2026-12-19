@@ -1,6 +1,7 @@
 // Dunia senja kepulauan vulkanik: langit, laut, pulau, ring target, landasan.
 // Semua digambar prosedural satu gaya flat-shaded hangat.
 import { ISLANDS } from './missions.js';
+import { SKY_PALETTES, drawLandmark } from './landmarks.js';
 
 const CLOUDS = Array.from({ length: 26 }, (_, i) => ({
   x: (i * 0.37) % 1.3 - 0.15,
@@ -8,12 +9,13 @@ const CLOUDS = Array.from({ length: 26 }, (_, i) => ({
   s: 0.5 + ((i * 29) % 10) / 12,
 }));
 
-export function drawSky(ctx, w, h, t) {
+export function drawSky(ctx, w, h, t, island) {
+  const pal = (island && SKY_PALETTES[island.id]) || SKY_PALETTES.rempah;
   const g = ctx.createLinearGradient(0, 0, 0, h * 0.62);
-  g.addColorStop(0, '#2c2a5e');
-  g.addColorStop(0.45, '#8a4a7a');
-  g.addColorStop(0.78, '#e2703a');
-  g.addColorStop(1, '#f7b733');
+  g.addColorStop(0, pal[0]);
+  g.addColorStop(0.45, pal[1]);
+  g.addColorStop(0.78, pal[2]);
+  g.addColorStop(1, pal[3]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h * 0.62);
   // Matahari rendah + halo
@@ -168,6 +170,7 @@ export function drawIsland(ctx, cx, baseY, size, island, t, detail = true) {
   ctx.lineWidth = Math.max(1, size * 0.008);
   ctx.stroke();
   if (!detail) return;
+  drawLandmark(ctx, cx, baseY, size, island, t);
   // Palem siluet di kaki pulau
   ctx.strokeStyle = 'rgba(24,40,44,0.9)';
   for (let i = 0; i < 7; i++) {

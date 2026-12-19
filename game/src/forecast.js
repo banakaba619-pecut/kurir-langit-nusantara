@@ -36,10 +36,15 @@ export function forecastText(route, fuel, ringLeft, weather) {
     kind: KIND_LABEL[route.kind],
     lines: [
       `angin ${route.wind} kt dari ${route.from}`,
-      `ring tutup ${Math.max(0, Math.ceil(ringLeft))} dtk`,
+      route.kind === 'balap'
+        ? '🏁 8 ring berurutan — kejar ghost!'
+        : `ring tutup ${Math.max(0, Math.ceil(ringLeft))} dtk`,
       fuelLine,
       `cuaca: ${weather ? weather.label : 'CERAH'}`,
-      `muatan: ${route.cargo}`,
+      ...(weather && (weather.id === 'badai' || weather.id === 'hujan')
+        ? [`⚠ zona petir di ${route.from === 'timur' ? 'kiri' : 'kanan'} — hindari`]
+        : []),
+      `muatan: ${route.cargo} · ${isl.landmarkLabel}`,
     ],
     danger: margin < 0 || ringLeft < 10,
   };
